@@ -143,11 +143,56 @@ function ka_csrf_field(): string
     return '<input type="hidden" name="csrf" value="' . h(ka_csrf_token()) . '">';
 }
 
+/** System-Passwort (config.php: KA_SYSTEM_PASSWORD). In der Demo sind Änderungen in der Verwaltung ohne Passwort nie möglich. */
+function ka_syspw_ok(): bool
+{
+    return !empty($_SESSION['ka_syspw_at']) && time() - (int)$_SESSION['ka_syspw_at'] <= 1800;
+}
+
+/** Braucht diese Admin-Seite das System-Passwort? Demo: jede Admin-Seite; sonst nur das Adminteam (team.php), wenn ein Passwort gesetzt ist. */
+function ka_syspw_needed(): bool
+{
+    $path = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
+    if (strpos($path, '/admin/') === false) return false;
+    if (defined('KA_DEMO_MODE') && KA_DEMO_MODE) return true;
+    if (!defined('KA_SYSTEM_PASSWORD') || KA_SYSTEM_PASSWORD === '') return false;
+    return basename($path) === 'team.php';
+}
+
+function ka_syspw_form(): string
+{
+    if (!defined('KA_SYSTEM_PASSWORD') || KA_SYSTEM_PASSWORD === '') return '<br>Es ist kein System-Passwort eingerichtet (KA_SYSTEM_PASSWORD in der config.php).';
+    return '<form method="post" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' . ka_csrf_field() . '<input type="hidden" name="syspw_unlock" value="1">'
+        . '<input type="password" name="syspw" placeholder="System-Passwort" autocomplete="off" required style="flex:1;min-width:200px;"><button class="btn">🔓 Freischalten</button></form>';
+}
+
+/** Leiste für gesperrte Seiten (nur Ansicht). */
+function ka_syspw_bar(): string
+{
+    if (!ka_syspw_needed() || ka_syspw_ok()) return '';
+    return '<div class="demo"><strong>🔒 Nur Ansicht.</strong> Zum Ändern bitte das System-Passwort eingeben (danach 30 Minuten ohne erneute Eingabe).' . ka_syspw_form() . '</div>';
+}
+
 function ka_csrf_check(): void
 {
+    if (isset($_POST['syspw_unlock']) && hash_equals($_SESSION['ka_csrf'] ?? '', (string)($_POST['csrf'] ?? ''))) {
+        if (defined('KA_SYSTEM_PASSWORD') && KA_SYSTEM_PASSWORD !== '' && hash_equals((string)KA_SYSTEM_PASSWORD, (string)($_POST['syspw'] ?? ''))) {
+            $_SESSION['ka_syspw_at'] = time();
+            ka_flash('Freigeschaltet für 30 Minuten.');
+        } else {
+            ka_flash('System-Passwort falsch.', 'err');
+        }
+        header('Location: ' . (string)($_SERVER['REQUEST_URI'] ?? ''));
+        exit;
+    }
     if (!hash_equals($_SESSION['ka_csrf'] ?? '', (string)($_POST['csrf'] ?? ''))) {
         http_response_code(400);
         exit('Ungültiges Formular (CSRF). Bitte Seite neu laden.');
+    }
+    if (ka_syspw_needed() && !ka_syspw_ok()) {
+        http_response_code(403);
+        exit('<!DOCTYPE html><meta charset="utf-8"><body style="font-family:sans-serif;max-width:560px;margin:40px auto;"><h2>🔒 Änderung nicht möglich</h2><p>Für Änderungen in der Verwaltung ist das System-Passwort nötig. Es wurde nichts gespeichert.</p>'
+            . ka_syspw_form() . '<p><a href="javascript:history.back()">Zurück</a></p></body>');
     }
 }
 

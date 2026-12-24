@@ -15,6 +15,8 @@ define('KA_DB_PASS',     '');
 
 // Demo-Modus: Anmeldung per Auswahl einer Demo-Figur. In Produktion UNBEDINGT false.
 define('KA_DEMO_MODE', true);
+// System-Passwort: schützt Änderungen in der Verwaltung (Demo: ohne Passwort nie möglich). Nur in der lokalen, nicht versionierten config.php setzen.
+define('KA_SYSTEM_PASSWORD', '');
 
 // Produktiv: Das Mitglied kommt aus der Sitzung von MISS bzw. der Sitzungsverwaltung (gleiche Domain, gleicher Sitzungsname).
 define('KA_SESSION_KEY', 'member_id');

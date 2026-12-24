@@ -70,6 +70,7 @@ function ka_admin_header(string $title, array $me, string $tab): void
     echo '</div></nav><div class="adm-inhalt">';
     $GLOBALS['ka_admin_offen'] = true;
     ka_show_flash();
+    echo ka_syspw_bar();
 }
 
 function ka_footer(): void

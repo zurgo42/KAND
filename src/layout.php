@@ -51,9 +51,24 @@ function ka_admin_header(string $title, array $me, string $tab): void
 {
     ka_header($title, $me, 'admin', 'Verwaltung');
     $tabs = ['index' => ['index.php', 'Wahl und Termine'], 'candidates' => ['candidates.php', 'Kandidaten'], 'lists' => ['lists.php', 'Ämter, Ressorts, Fragen'], 'documents' => ['documents.php', 'Unterlagen'], 'team' => ['team.php', 'Adminteam'], 'log' => ['log.php', 'Protokoll']];
-    echo '<nav class="tabs sub"><strong class="subname">Verwaltung:</strong>';
-    foreach ($tabs as $k => [$u, $l]) echo '<a class="btn small' . ($k === $tab ? ' on' : '') . '" href="admin/' . $u . '">' . h($l) . '</a>';
-    echo '</nav>';
+    $gruppen = [
+        '🗳️ Wahl und Kandidaten' => ['index', 'candidates'],
+        '🏛️ Aufbau' => ['lists', 'documents'],
+        '👥 Team und Protokoll' => ['team', 'log'],
+    ];
+    echo '<div class="adm-wrap"><nav class="adm-nav"><select class="adm-nav-select" onchange="if(this.value){location.href=this.value;}">';
+    foreach ($gruppen as $gt => $keys) {
+        echo '<optgroup label="' . h($gt) . '">';
+        foreach ($keys as $k) if (isset($tabs[$k])) echo '<option value="admin/' . $tabs[$k][0] . '"' . ($k === $tab ? ' selected' : '') . '>' . h($tabs[$k][1]) . '</option>';
+        echo '</optgroup>';
+    }
+    echo '</select><div class="adm-nav-liste">';
+    foreach ($gruppen as $gt => $keys) {
+        echo '<div class="adm-nav-gruppe">' . h($gt) . '</div>';
+        foreach ($keys as $k) if (isset($tabs[$k])) echo '<a class="adm-nav-link' . ($k === $tab ? ' aktiv' : '') . '" href="admin/' . $tabs[$k][0] . '">' . h($tabs[$k][1]) . '</a>';
+    }
+    echo '</div></nav><div class="adm-inhalt">';
+    $GLOBALS['ka_admin_offen'] = true;
     ka_show_flash();
 }
 
@@ -65,6 +80,7 @@ function ka_footer(): void
         $u = ka_footer_setting($c);
         if ($u !== '' && preg_match('~^(https?://|/)~i', $u)) $links .= ' | <a href="' . h($u) . '" target="_blank" rel="noopener">' . $label . '</a>';
     }
+    if (!empty($GLOBALS['ka_admin_offen'])) echo '</div></div>';
     echo '</main><footer class="page-footer">' . $copy . $links . '</footer><script>' . ka_page_js() . '</script></body></html>';
 }
 

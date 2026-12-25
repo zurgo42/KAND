@@ -13,6 +13,7 @@ if (!$e) {
 $phase = ka_phase($e);
 $mine = ka_candidate_of_member((int)$e['election_id'], (int)$me['member_id']);
 echo '<h1>' . h($e['title']) . '</h1>';
+echo ka_uebersicht_html($me, $e, $phase, $mine);
 if ($phase === 'edit') {
     echo '<div class="flash warn">Die Kandidatenvorstellungen werden am <strong>' . h(ka_fmt_datetime($e['edit_until'])) . '</strong> für alle Mitglieder freigeschaltet. Bis dahin sehen nur das Adminteam der Wahl und die Kandidierenden die Seiten.</div>';
     if (!$e['edit_until']) echo '<p class="muted">Der Stichtag ist noch nicht festgelegt.</p>';

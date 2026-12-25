@@ -185,3 +185,30 @@ function ka_completeness(array $cand): array
     }
     return [$done, $all];
 }
+
+/** Freundlicher Einstiegssatz auf der Startseite: Anrede, dann was auf Aufmerksamkeit wartet (Stichwörter sind Links) */
+function ka_uebersicht_html(array $me, array $e, string $phase, ?array $mine): string
+{
+    $t = [];   // [Text mit <strong>Stichwort</strong>, Adresse]
+    if ($mine) {
+        [$done, $all] = ka_completeness($mine);
+        $url = 'candidate.php?id=' . (int)$mine['candidate_id'];
+        if ($phase === 'edit' && $done < $all) $t[] = ['deine <strong>Kandidatenseite</strong> ist noch nicht ganz vollständig (' . $done . ' von ' . $all . ' Angaben)', $url];
+        if ($phase === 'active' && ka_discussion_open($e)) {
+            $n = (int)(ka_one('SELECT COUNT(*) AS n FROM ka_posts p WHERE p.election_id = ? AND p.candidate_id = ? AND p.parent_id IS NULL AND p.hidden = 0 AND p.member_id <> ?
+                AND NOT EXISTS (SELECT 1 FROM ka_posts r WHERE r.parent_id = p.post_id AND r.member_id = ?)',
+                [(int)$e['election_id'], (int)$mine['candidate_id'], (int)$me['member_id'], (int)$me['member_id']])['n'] ?? 0);
+            if ($n > 0) $t[] = [$n . ($n === 1 ? ' <strong>Frage</strong> an dich wartet' : ' <strong>Fragen</strong> an dich warten') . ' in der Diskussion auf eine Antwort', 'discussion.php'];
+        }
+    }
+    $name = trim((string)($me['first_name'] ?? ''));
+    $anrede = 'Hallo' . ($name !== '' ? ' ' . h($name) : '') . ',';
+    if (!$t) {
+        $satz = '<strong>' . $anrede . '</strong> aktuell gibt es für dich in diesem Tool nichts zu erledigen.';
+    } else {
+        $teile = array_map(fn($x) => preg_replace('#<strong>(.*?)</strong>#', '<a href="' . h($x[1]) . '" style="font-weight:600;">$1</a>', $x[0]), $t);
+        $letzte = array_pop($teile);
+        $satz = '<strong>' . $anrede . '</strong> ein paar Themen warten auf deine Aufmerksamkeit: ' . ($teile ? implode(', ', $teile) . ' und ' . $letzte : $letzte) . '.';
+    }
+    return '<section class="card"><p style="margin:0;line-height:1.6;">' . $satz . '</p></section>';
+}
